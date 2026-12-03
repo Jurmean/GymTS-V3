@@ -5,7 +5,8 @@ ENV DEBIAN_FRONTEND=noninteractive \
     MPLBACKEND=Agg \
     PYTHONUNBUFFERED=1
 
-ARG PIP_INDEX_URL=https://pypi.tuna.tsinghua.edu.cn/simple
+ARG PIP_INDEX_URL=https://pypi.org/simple
+ARG TORCH_INDEX_URL=""
 
 # Minimal sandbox tools + OpenMP (lightgbm/torch) + plotting fonts
 RUN apt-get update && apt-get install -y --no-install-recommends \
@@ -23,22 +24,26 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 # Unified LLM Time-Series Runtime:
 # - Data & Signal Analysis: numpy, pandas, pyarrow, scipy, statsmodels, scikit-learn, lightgbm
 # - Plotting & Visual Inspection: matplotlib, seaborn, pillow
-# - Deep Learning / GPU Runtime: torch
+# - Deep Learning / GPU Runtime: torch (override TORCH_INDEX_URL e.g. cu124 for older host drivers)
 RUN pip install --index-url "${PIP_INDEX_URL}" \
-    numpy>=1.26 \
-    pandas>=2.2 \
-    pyarrow>=15.0 \
-    scipy>=1.12 \
-    statsmodels>=0.14 \
-    scikit-learn>=1.4 \
-    lightgbm>=4.3 \
-    matplotlib>=3.8 \
-    seaborn>=0.13 \
-    pillow>=10.0 \
-    pyyaml>=6.0 \
-    torch
+    "numpy>=1.26" \
+    "pandas>=2.2" \
+    "pyarrow>=15.0" \
+    "scipy>=1.12" \
+    "statsmodels>=0.14" \
+    "scikit-learn>=1.4" \
+    "lightgbm>=4.3" \
+    "matplotlib>=3.8" \
+    "seaborn>=0.13" \
+    "pillow>=10.0" \
+    "pyyaml>=6.0" \
+    && if [ -n "${TORCH_INDEX_URL}" ]; then \
+         pip install --index-url "${TORCH_INDEX_URL}" torch; \
+       else \
+         pip install --index-url "${PIP_INDEX_URL}" torch; \
+       fi
 
-# Create dedicated non-root users:
+# Dedicated non-root users:
 # - agent (UID 1000): sandbox working user
 # - evalworker (UID 62000): privilege-dropped worker for ts-code verifier
 RUN useradd -m -u 1000 -s /bin/bash agent \

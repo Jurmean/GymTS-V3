@@ -2,7 +2,7 @@
 
 **Unified Time-Series Agent Runtime, Benchmark & RL Environment built natively on [Harbor](https://github.com/harbor-framework/harbor).**
 
-GymTS does **not** fork or modify Harbor. Instead, it provides a clean, maintainable time-series domain layer on top of standard Harbor (`schema_version = "1.4"`, `verifier.environment_mode = "separate"`, `network_mode = "no-network"`, ATIF trajectories, and native `SkyRL` RL compatibility).
+GymTS does **not** fork or modify Harbor. It provides a clean, portable time-series domain layer on top of standard Harbor (`schema_version = "1.4"`, `verifier.environment_mode = "separate"`, `network_mode = "no-network"`, ATIF trajectories, and native `SkyRL` RL integration).
 
 ## Trilogy Roadmap
 
@@ -24,12 +24,19 @@ GymTS does **not** fork or modify Harbor. Instead, it provides a clean, maintain
 # 1. Build unified sandbox runtime image
 docker build -f docker/runtime.Dockerfile -t gymts-runtime:v1 .
 
-# 2. Generate the 3 zero-contamination GymTS-QA demo tasks
-python3 -m gymts.cli generate-qa --output-dir tasks
-python3 -m gymts.cli check-task tasks
+# Optional: custom PyPI mirror or CUDA wheel matching your host NVIDIA driver (e.g. CUDA 12.4)
+# docker build -f docker/runtime.Dockerfile -t gymts-runtime:v1 \
+#   --build-arg PIP_INDEX_URL=https://pypi.tuna.tsinghua.edu.cn/simple \
+#   --build-arg TORCH_INDEX_URL=https://download.pytorch.org/whl/cu124 .
 
-# 3. Validate & run with Harbor (Oracle & NOP sanity check)
-./scripts/run_harbor.sh lint tasks/qa_synth_signal_structure
-./scripts/run_harbor.sh run -p tasks/qa_synth_signal_structure -a oracle
-./scripts/run_harbor.sh run -p tasks/qa_synth_signal_structure -a nop
+# 2. Generate & validate the zero-contamination GymTS-QA seed tasks
+docker run --rm -u "$(id -u):$(id -g)" -v "$PWD:/repo" -w /repo gymts-runtime:v1 \
+  gymts generate-qa --output-dir /repo/tasks
+docker run --rm -u "$(id -u):$(id -g)" -v "$PWD:/repo" -w /repo gymts-runtime:v1 \
+  gymts check-task /repo/tasks
+
+# 3. Validate & run with standard Harbor
+harbor lint tasks/qa_synth_signal_structure
+harbor run --path tasks --agent oracle --n-concurrent 3
+harbor run --path tasks --agent nop --n-concurrent 3
 ```
