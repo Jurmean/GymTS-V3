@@ -1,0 +1,35 @@
+{
+  "task_id": "qa_synth_anomaly_attribution",
+  "questions": {
+    "root_entity": {
+      "type": "exact",
+      "answer": "svc_db_shard_2",
+      "weight": 0.35
+    },
+    "affected_entities": {
+      "type": "set_f1",
+      "answer": [
+        "svc_api_gateway",
+        "svc_checkout",
+        "svc_db_shard_2",
+        "svc_order"
+      ],
+      "weight": 0.25
+    },
+    "incident_interval": {
+      "type": "interval_iou",
+      "answer": [
+        1320,
+        1485
+      ],
+      "weight": 0.25
+    },
+    "root_peak_latency_zscore": {
+      "type": "numeric_tolerance",
+      "answer": 11.24,
+      "atol": 1.2,
+      "decay_scale": 3.0,
+      "weight": 0.15
+    }
+  }
+}

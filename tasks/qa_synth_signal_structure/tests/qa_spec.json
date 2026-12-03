@@ -1,0 +1,39 @@
+{
+  "task_id": "qa_synth_signal_structure",
+  "questions": {
+    "ch3_secondary_period_hours": {
+      "type": "numeric_tolerance",
+      "answer": 67,
+      "atol": 2.0,
+      "decay_scale": 6.0,
+      "weight": 0.25
+    },
+    "ch1_changepoint_idx": {
+      "type": "numeric_tolerance",
+      "answer": 2815,
+      "atol": 25.0,
+      "decay_scale": 100.0,
+      "weight": 0.25
+    },
+    "target_driver_channel": {
+      "type": "exact",
+      "answer": "ch_5",
+      "weight": 0.15
+    },
+    "target_driver_lag_steps": {
+      "type": "numeric_tolerance",
+      "answer": 11,
+      "atol": 0.5,
+      "decay_scale": 2.0,
+      "weight": 0.15
+    },
+    "flatline_channels": {
+      "type": "set_f1",
+      "answer": [
+        "ch_2",
+        "ch_6"
+      ],
+      "weight": 0.2
+    }
+  }
+}

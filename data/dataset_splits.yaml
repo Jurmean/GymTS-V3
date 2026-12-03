@@ -1,0 +1,32 @@
+# Global Split Registry: enforces strict disjoint intervals/seeds across all GymTS tasks
+# to prevent cross-task train/dev/test overlap.
+schema_version: "1.0"
+sources:
+  synth_regime_diag_v1:
+    kind: synthetic
+    generator: "scripts/build_demo_tasks.py:build_qa_task"
+    splits:
+      heldout_test:
+        seed: 20261201
+        steps: [0, 4000]
+        rl_train_allowed: false
+  synth_multivar_load_v1:
+    kind: synthetic
+    generator: "scripts/build_demo_tasks.py:build_code_task"
+    splits:
+      rl_train_pool:
+        seeds: [1001, 1002, 1003]
+        rl_train_allowed: true
+      heldout_test:
+        seed: 20261202
+        train_rows: [0, 720]
+        public_val_rows: [720, 816]
+        private_test_rows: [816, 912]
+        rl_train_allowed: false
+  synth_microservice_rca_v1:
+    kind: synthetic
+    generator: "scripts/build_demo_tasks.py:build_rca_task"
+    splits:
+      heldout_test:
+        seed: 20261203
+        rl_train_allowed: false

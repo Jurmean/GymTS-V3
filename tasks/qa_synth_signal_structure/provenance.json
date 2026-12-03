@@ -1,0 +1,11 @@
+{
+  "schema_version": "1.0",
+  "source": "synth_regime_diag_v1",
+  "seed": 20261201,
+  "rl_train_allowed": false,
+  "split": "heldout_test",
+  "license": "MIT",
+  "files": {
+    "series.parquet": "449b302a0135e6ad95f71cc5db3cae0b3febf7bc1e78c771c64933bacfc06ca5"
+  }
+}

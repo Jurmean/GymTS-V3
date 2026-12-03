@@ -1,0 +1,11 @@
+{
+  "schema_version": "1.0",
+  "source": "synth_leakage_audit_v1",
+  "seed": 20261202,
+  "rl_train_allowed": false,
+  "split": "heldout_test",
+  "license": "MIT",
+  "files": {
+    "dataset.parquet": "594105193f3561c0fa3cb3964e1110f5e347cd47f427cd84b0c747721fc7e2c0"
+  }
+}

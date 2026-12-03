@@ -1,0 +1,11 @@
+{
+  "schema_version": "1.0",
+  "source": "synth_microservice_rca_v1",
+  "seed": 20261203,
+  "rl_train_allowed": false,
+  "split": "heldout_test",
+  "license": "MIT",
+  "files": {
+    "metrics.parquet": "c2e52af24cc26709012f55be1c755e3d2118ebfed0cb7022abc46e272474ac50"
+  }
+}

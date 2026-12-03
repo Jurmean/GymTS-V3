@@ -1,0 +1,19 @@
+{
+  "schema_version": "1.0",
+  "profile": "ts-qa",
+  "freq": "1h",
+  "num_rows": 4800,
+  "time_col": "timestamp",
+  "index_col": "step_idx",
+  "channels": [
+    "ch_0",
+    "ch_1",
+    "ch_2",
+    "ch_3",
+    "ch_4",
+    "ch_5",
+    "ch_6",
+    "ch_7"
+  ],
+  "target_col": "target"
+}

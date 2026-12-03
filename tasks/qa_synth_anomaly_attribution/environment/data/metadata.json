@@ -1,0 +1,26 @@
+{
+  "schema_version": "1.0",
+  "profile": "ts-qa",
+  "freq": "1min",
+  "num_entities": 12,
+  "steps_per_entity": 2000,
+  "entities": [
+    "svc_api_gateway",
+    "svc_auth",
+    "svc_catalog",
+    "svc_search",
+    "svc_cart",
+    "svc_order",
+    "svc_checkout",
+    "svc_payment",
+    "svc_inventory",
+    "svc_db_shard_1",
+    "svc_db_shard_2",
+    "svc_batch_etl"
+  ],
+  "metric_cols": [
+    "latency_ms",
+    "error_rate",
+    "cpu_pct"
+  ]
+}

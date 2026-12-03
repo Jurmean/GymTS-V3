@@ -1,0 +1,35 @@
+{
+  "task_id": "qa_synth_leakage_audit",
+  "questions": {
+    "lookahead_columns": {
+      "type": "set_f1",
+      "answer": [
+        "feat_04",
+        "feat_08"
+      ],
+      "weight": 0.35
+    },
+    "strongest_leak_lead_steps": {
+      "type": "numeric_tolerance",
+      "answer": 6,
+      "atol": 0.5,
+      "decay_scale": 2.0,
+      "weight": 0.2
+    },
+    "missing_burst_interval": {
+      "type": "interval_iou",
+      "answer": [
+        1940,
+        2012
+      ],
+      "weight": 0.25
+    },
+    "volatility_ratio_post_vs_pre": {
+      "type": "numeric_tolerance",
+      "answer": 3.711,
+      "atol": 0.35,
+      "decay_scale": 1.0,
+      "weight": 0.2
+    }
+  }
+}

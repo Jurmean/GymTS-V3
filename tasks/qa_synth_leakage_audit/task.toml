@@ -1,0 +1,33 @@
+schema_version = "1.4"
+artifacts = ["/workspace/answer.json", "/workspace/plots"]
+
+[task]
+name = "gymts/qa_synth_leakage_audit"
+description = "Data-quality and future look-ahead leakage audit QA on multivariate time series."
+
+[metadata]
+author_name = "Jurmean"
+difficulty = "medium"
+category = "time-series-qa"
+tags = ["gymts:v1.0", "profile:ts-qa", "tier:rl-fast", "domain:leakage-audit"]
+
+[agent]
+timeout_sec = 300.0
+
+[verifier]
+timeout_sec = 60.0
+environment_mode = "separate"
+
+[environment]
+build_timeout_sec = 300.0
+cpus = 2
+memory_mb = 4096
+storage_mb = 4096
+gpus = 0
+network_mode = "no-network"
+
+[verifier.environment]
+network_mode = "no-network"
+cpus = 2
+memory_mb = 2048
+storage_mb = 2048
