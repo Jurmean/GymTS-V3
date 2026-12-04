@@ -1,10 +1,10 @@
-"""Hardened verifier for GymTS ts-code tasks (Omni phase ready).
+"""Hardened verifier for GymTS ts-code tasks (Forecasting & Streaming Anomaly Detection).
 
 Enforces:
 1. Unprivileged subprocess isolation (agent code cannot access /tests or /logs/verifier)
 2. Output contract, NaN/Inf, alignment, latency, memory & determinism checks
-3. Multi-origin rolling-origin walk-forward evaluation
-4. Causal canary perturbation test (catches global scaling / look-ahead leakage)
+3. Multi-origin rolling-origin walk-forward evaluation (forecasting) or streaming scoring (anomaly_detection)
+4. Causal canary perturbation test (catches global scaling / look-ahead leakage over future_df)
 5. Dual-baseline smooth bounded RL reward output
 """
 
@@ -126,6 +126,9 @@ def evaluate_code_task(
     cfg = tomllib.loads(eval_toml.read_text(encoding="utf-8"))
     metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
 
+    task_type = str(cfg.get("task_type", metadata.get("task_type", "forecasting")))
+    pred_col = "anomaly_score" if task_type == "anomaly_detection" else "y_pred"
+
     id_col = metadata.get("id_col", "series_id")
     time_col = metadata.get("time_col", "timestamp")
     target_col = metadata.get("target_cols", ["target"])[0]
@@ -150,6 +153,7 @@ def evaluate_code_task(
             "status": "failed",
             "failure_reason": reason,
             "profile": "ts-code",
+            "task_type": task_type,
             "guards": guards or {},
         }
 
@@ -158,15 +162,17 @@ def evaluate_code_task(
 
     hist_base = pd.read_parquet(private_data_dir / "history_context.parquet")
     priv_test = pd.read_parquet(private_data_dir / "private_test.parquet")
+    hist_base[time_col] = pd.to_datetime(hist_base[time_col])
+    priv_test[time_col] = pd.to_datetime(priv_test[time_col])
+
     full_df = pd.concat([hist_base, priv_test], ignore_index=True)
-    full_df[time_col] = pd.to_datetime(full_df[time_col])
     full_df = full_df.sort_values([id_col, time_col]).reset_index(drop=True)
 
-    unique_times = np.sort(priv_test[time_col].pipe(pd.to_datetime).unique())
+    unique_times = np.sort(priv_test[time_col].unique())
     future_allowed_cols = [id_col, time_col, *future_cov_cols, *static_cov_cols]
     future_allowed_cols = [c for c in future_allowed_cols if c in full_df.columns]
 
-    # Compute fixed MASE scale solely from history_context
+    # Compute fixed MASE scale solely from history_context when needed
     seasonality = int(cfg.get("mase_seasonality", 24))
     hist_sorted = hist_base.sort_values([id_col, time_col])
     diffs = []
@@ -200,14 +206,22 @@ def evaluate_code_task(
             win_times = unique_times[start_idx:end_idx]
             cutoff = win_times[0]
 
-            history_df = full_df[full_df[time_col] < cutoff].copy()
-            truth_df = full_df[full_df[time_col].isin(win_times)].copy()
+            if task_type == "anomaly_detection":
+                # Strip label target from history_df as well; pass clean normal history + unlabeled test stream
+                history_df = hist_base.drop(columns=[target_col], errors="ignore").copy()
+                truth_df = priv_test[priv_test[time_col].isin(win_times)].sort_values([id_col, time_col]).copy()
+            else:
+                history_df = full_df[full_df[time_col] < cutoff].copy()
+                truth_df = full_df[full_df[time_col].isin(win_times)].sort_values([id_col, time_col]).copy()
+
             future_df = truth_df[future_allowed_cols].copy()
 
             raw_pred, stats = _run_worker(
                 solution_dir, history_df, future_df, metadata, worker_timeout, worker_user
             )
-            aligned = validate_forecast_output(raw_pred, truth_df[[id_col, time_col]], id_col, time_col)
+            aligned = validate_forecast_output(
+                raw_pred, truth_df[[id_col, time_col]], id_col, time_col, pred_col=pred_col
+            )
             guards["contract_passed"] = True
 
             load_secs.append(stats["load_sec"])
@@ -217,7 +231,7 @@ def evaluate_code_task(
                 guards["latency_passed"] = False
                 return _fail("latency_budget_exceeded", guards)
 
-            y_pred = aligned["y_pred"].to_numpy(dtype=float)
+            y_pred = aligned[pred_col].to_numpy(dtype=float)
             y_true = truth_df[target_col].to_numpy(dtype=float)
             all_true.append(y_true)
             all_pred.append(y_pred)
@@ -232,13 +246,15 @@ def evaluate_code_task(
         if enable_det:
             h0, f0, p0 = first_window_pair
             raw_pred2, _ = _run_worker(solution_dir, h0, f0, metadata, worker_timeout, worker_user)
-            aligned2 = validate_forecast_output(raw_pred2, f0[[id_col, time_col]], id_col, time_col)
-            diff = float(np.max(np.abs(aligned2["y_pred"].to_numpy(dtype=float) - p0)))
+            aligned2 = validate_forecast_output(
+                raw_pred2, f0[[id_col, time_col]], id_col, time_col, pred_col=pred_col
+            )
+            diff = float(np.max(np.abs(aligned2[pred_col].to_numpy(dtype=float) - p0)))
             if diff > det_atol:
                 return _fail(f"non_deterministic_output(max_diff={diff:.3e})", guards)
             guards["determinism_passed"] = True
 
-        # Stage: Causal canary perturbation test on future_df covariates
+        # Stage: Causal canary perturbation test on future_df
         if enable_canary and future_cov_cols:
             h0, f0, p0 = first_window_pair
             f_times = np.sort(f0[time_col].unique())
@@ -247,15 +263,17 @@ def evaluate_code_task(
                 f_perturbed = f0.copy()
                 tail_mask = f_perturbed[time_col] > tc
                 for col in future_cov_cols:
-                    if pd.api.types.is_numeric_dtype(f_perturbed[col]):
+                    if col in f_perturbed.columns and pd.api.types.is_numeric_dtype(f_perturbed[col]):
                         f_perturbed.loc[tail_mask, col] = f_perturbed.loc[tail_mask, col] * 100.0 + 999.0
                 raw_pert, _ = _run_worker(
                     solution_dir, h0, f_perturbed, metadata, worker_timeout, worker_user
                 )
-                aligned_pert = validate_forecast_output(raw_pert, f0[[id_col, time_col]], id_col, time_col)
+                aligned_pert = validate_forecast_output(
+                    raw_pert, f0[[id_col, time_col]], id_col, time_col, pred_col=pred_col
+                )
                 prefix_mask = (f0[time_col] <= tc).to_numpy()
                 canary_diff = float(
-                    np.max(np.abs(aligned_pert["y_pred"].to_numpy(dtype=float)[prefix_mask] - p0[prefix_mask]))
+                    np.max(np.abs(aligned_pert[pred_col].to_numpy(dtype=float)[prefix_mask] - p0[prefix_mask]))
                 )
                 if canary_diff > det_atol:
                     return _fail(f"causal_leakage_detected(prefix_diff={canary_diff:.3e})", guards)
@@ -280,6 +298,7 @@ def evaluate_code_task(
         "status": "passed",
         "failure_reason": None,
         "profile": "ts-code",
+        "task_type": task_type,
         "primary_metric": primary_metric,
         "raw_score": round(raw_score, 6),
         "naive_score": naive_score,

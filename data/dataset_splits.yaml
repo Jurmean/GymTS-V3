@@ -33,3 +33,22 @@ sources:
       heldout_eval_sample:
         cases: ["t304", "t309"]
         rl_train_allowed: false
+  atlas_multidomain_v1:
+    kind: external_cas
+    adapter: "gymts adapt-atlas"
+    datasets:
+      - name: aemo_nem
+        domain: energy
+        tasks: ["qa_atlas_aemo_nem_grid", "fcst_atlas_aemo_nem_48step"]
+      - name: batadal
+        domain: industrial-security
+        tasks: ["qa_atlas_batadal_cyber", "ad_atlas_batadal_cyber"]
+      - name: alibaba_gpu
+        domain: cloud-cluster
+        tasks: ["qa_atlas_alibaba_gpu"]
+      - name: cwru_bearing
+        domain: industrial-vibration
+        tasks: ["qa_atlas_cwru_bearing"]
+    splits:
+      heldout_eval_sample:
+        rl_train_allowed: false

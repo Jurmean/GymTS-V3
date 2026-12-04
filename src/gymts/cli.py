@@ -1,4 +1,4 @@
-"""GymTS CLI: generate QA/Code suites & RL pools, adapt real datasets (RCA_300), and validate tasks."""
+"""GymTS CLI: generate QA/Code suites & RL pools, adapt real datasets (RCA_300, atlas), and validate tasks."""
 
 from __future__ import annotations
 
@@ -8,6 +8,7 @@ import sys
 import tomllib
 from pathlib import Path
 
+from gymts.adapters.atlas import ATLAS_ADAPTERS, adapt_atlas_suite
 from gymts.adapters.rca300 import adapt_rca300_case
 from gymts.generators.code_synth import build_multivar_forecast_code_task
 from gymts.generators.qa_registry import QA_FAMILIES, generate_qa_suite
@@ -65,6 +66,18 @@ def cmd_adapt_rca300(args: argparse.Namespace) -> int:
             return 1
         td = adapt_rca300_case(zp, out_root, rl_train_allowed=args.rl_train)
         print(f"[OK] Adapted RCA_300 task: {td}")
+    return 0
+
+
+def cmd_adapt_atlas(args: argparse.Namespace) -> int:
+    atlas_root = Path(args.atlas_root).resolve()
+    out_root = Path(args.output_dir).resolve()
+    out_root.mkdir(parents=True, exist_ok=True)
+    selected = [d.strip() for d in args.datasets.split(",") if d.strip()] if args.datasets else None
+    created = adapt_atlas_suite(atlas_root, out_root, datasets=selected)
+    for td in created:
+        print(f"[OK] Adapted atlas task: {td}")
+    print(f"Total adapted atlas tasks: {len(created)}")
     return 0
 
 
@@ -169,6 +182,20 @@ def main(argv: list[str] | None = None) -> int:
     p_rca.add_argument("--output-dir", default="tasks_local/rca300", help="Output directory (gitignored for large zips)")
     p_rca.add_argument("--rl-train", action="store_true", help="Mark provenance rl_train_allowed=true")
     p_rca.set_defaults(func=cmd_adapt_rca300)
+
+    p_atlas = sub.add_parser("adapt-atlas", help="Convert local atlas CAS datasets into Harbor 1.4 tasks")
+    p_atlas.add_argument(
+        "--atlas-root",
+        required=True,
+        help="Root directory containing datasets/atlas and objects/sha256",
+    )
+    p_atlas.add_argument(
+        "--datasets",
+        default="",
+        help=f"Comma-separated subset of {','.join(ATLAS_ADAPTERS)} (default: all)",
+    )
+    p_atlas.add_argument("--output-dir", default="tasks_local/atlas", help="Output directory (gitignored for large datasets)")
+    p_atlas.set_defaults(func=cmd_adapt_atlas)
 
     p_chk = sub.add_parser("check-task", help="Validate one task directory or all tasks in a directory")
     p_chk.add_argument("path", help="Path to a task directory or tasks/ root")

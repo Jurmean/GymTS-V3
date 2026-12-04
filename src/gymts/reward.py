@@ -30,6 +30,13 @@ def compute_metric(
         denom = np.abs(y_true) + np.abs(y_pred)
         denom = np.where(denom == 0, 1.0, denom)
         return float(np.mean(2.0 * np.abs(y_true - y_pred) / denom))
+    if metric == "pr_auc":
+        from sklearn.metrics import average_precision_score
+
+        y_bin = (y_true > 0.5).astype(int)
+        if len(np.unique(y_bin)) < 2:
+            return 0.0
+        return float(average_precision_score(y_bin, y_pred))
     raise ValueError(f"Unsupported metric: {metric}")
 
 
