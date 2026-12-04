@@ -1,32 +1,35 @@
-# Global Split Registry: enforces strict disjoint intervals/seeds across all GymTS tasks
-# to prevent cross-task train/dev/test overlap.
+# Global Split Registry: enforces strict disjoint seeds/intervals across all GymTS tasks
 schema_version: "1.0"
 sources:
-  synth_regime_diag_v1:
+  qa_synth_families_v1:
     kind: synthetic
-    generator: "scripts/build_demo_tasks.py:build_qa_task"
+    families:
+      - signal_structure
+      - leakage_audit
+      - anomaly_attribution
+      - irregular_sync
+      - spectral_fault
+      - confounded_panel
     splits:
       heldout_test:
-        seed: 20261201
-        steps: [0, 4000]
+        seeds: [20261201, 20261202, 20261203, 20261204, 20261205, 20261206]
         rl_train_allowed: false
-  synth_multivar_load_v1:
-    kind: synthetic
-    generator: "scripts/build_demo_tasks.py:build_code_task"
-    splits:
       rl_train_pool:
-        seeds: [1001, 1002, 1003]
+        seed_range: "100000..159999 (100000 + family_idx*10000 + k)"
         rl_train_allowed: true
-      heldout_test:
-        seed: 20261202
-        train_rows: [0, 720]
-        public_val_rows: [720, 816]
-        private_test_rows: [816, 912]
-        rl_train_allowed: false
-  synth_microservice_rca_v1:
+  code_synth_multivar_v1:
     kind: synthetic
-    generator: "scripts/build_demo_tasks.py:build_rca_task"
     splits:
       heldout_test:
-        seed: 20261203
+        seed: 20261210
+        rl_train_allowed: false
+      rl_train_pool:
+        seed_range: "200000..299999"
+        rl_train_allowed: true
+  rca300_real_v1:
+    kind: external_archive
+    adapter: "gymts adapt-rca300"
+    splits:
+      heldout_eval_sample:
+        cases: ["t304", "t309"]
         rl_train_allowed: false

@@ -1,0 +1,32 @@
+{
+  "task_id": "qa_synth_spectral_fault",
+  "questions": {
+    "faulty_sensor": {
+      "type": "exact",
+      "answer": "vib_5",
+      "weight": 0.3
+    },
+    "fault_interval_sec": {
+      "type": "interval_iou",
+      "answer": [
+        78.0,
+        108.0
+      ],
+      "weight": 0.3
+    },
+    "carrier_freq_hz": {
+      "type": "numeric_tolerance",
+      "answer": 26.0,
+      "atol": 1.0,
+      "decay_scale": 3.0,
+      "weight": 0.2
+    },
+    "modulation_freq_hz": {
+      "type": "numeric_tolerance",
+      "answer": 5.5,
+      "atol": 0.5,
+      "decay_scale": 1.5,
+      "weight": 0.2
+    }
+  }
+}

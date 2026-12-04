@@ -1,0 +1,12 @@
+{
+  "schema_version": "1.0",
+  "source": "synth_irregular_sync_v1",
+  "seed": 20261204,
+  "rl_train_allowed": false,
+  "split": "heldout_test",
+  "license": "MIT",
+  "files": {
+    "sensor_a.parquet": "24b0e0c05aeab40ab43945700d2ee13e7c046cc2108234b2080f184645badfe2",
+    "sensor_b.parquet": "f494f6e3e9041e6e3fab447cc8fb3c16a105a9e3f62923eadc00f00bf4dc14cc"
+  }
+}

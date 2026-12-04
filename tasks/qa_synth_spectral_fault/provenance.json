@@ -1,0 +1,11 @@
+{
+  "schema_version": "1.0",
+  "source": "synth_spectral_fault_v1",
+  "seed": 20261205,
+  "rl_train_allowed": false,
+  "split": "heldout_test",
+  "license": "MIT",
+  "files": {
+    "vibration.parquet": "fa838c63f114be9648ed8a266ed910d4ffdc794904334f2fe5dc95c4bd8e0343"
+  }
+}

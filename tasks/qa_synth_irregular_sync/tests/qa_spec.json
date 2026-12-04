@@ -1,0 +1,33 @@
+{
+  "task_id": "qa_synth_irregular_sync",
+  "questions": {
+    "clock_offset_sec": {
+      "type": "numeric_tolerance",
+      "answer": 83,
+      "atol": 3.0,
+      "decay_scale": 12.0,
+      "weight": 0.35
+    },
+    "true_gain_ratio": {
+      "type": "numeric_tolerance",
+      "answer": 1.783,
+      "atol": 0.08,
+      "decay_scale": 0.3,
+      "weight": 0.3
+    },
+    "corrupted_duplicate_count": {
+      "type": "numeric_tolerance",
+      "answer": 39,
+      "atol": 0.5,
+      "decay_scale": 5.0,
+      "weight": 0.15
+    },
+    "longest_sensor_b_gap_sec": {
+      "type": "numeric_tolerance",
+      "answer": 272.2,
+      "atol": 2.0,
+      "decay_scale": 15.0,
+      "weight": 0.2
+    }
+  }
+}

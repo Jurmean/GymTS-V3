@@ -1,0 +1,22 @@
+schema_version = "1.0"
+task_type = "forecasting"
+primary_metric = "mase"
+lower_is_better = true
+mase_seasonality = 24
+
+[baselines]
+naive_score = 1.171751
+strong_score = 0.297745
+
+[rolling]
+num_windows = 4
+step_size = 24
+horizon = 24
+window_mode = "expanding"
+
+[guards]
+enable_canary_test = true
+enable_determinism_check = true
+determinism_atol = 1e-6
+max_load_sec = 10.0
+max_window_latency_sec = 5.0

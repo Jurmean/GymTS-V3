@@ -1,0 +1,11 @@
+{
+  "schema_version": "1.0",
+  "source": "synth_multivar_load_v1",
+  "seed": 20261210,
+  "rl_train_allowed": false,
+  "split": "heldout_test",
+  "license": "MIT",
+  "files": {
+    "train.parquet": "ed623fb639fa3ba0e28b0df56dfdced0c56cad99cc6abcfb791e823692629e4b"
+  }
+}

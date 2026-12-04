@@ -6,17 +6,33 @@ GymTS does **not** fork or modify Harbor. It provides a clean, portable time-ser
 
 ## Trilogy Roadmap
 
-1. **GymTS-QA (`ts-qa`)** — *Code-Grounded Time-Series QA*: static multi-channel, noisy, long time series where agents must write Python signal processing, statistical tests, feature extraction, and diagnostic plots in the sandbox to answer structured questions (`/workspace/answer.json`).
-2. **GymTS-Interact (`ts-interactive`)** — *Dynamic Environment Exploration & RCA*: multi-turn interaction with resettable local Sidecar services (metrics/logs/topology MCP & HTTP APIs, simulators) to perform root-cause localization or controlled synthesis.
-3. **GymTS-Omni (`ts-code`)** — *End-to-End Algorithm Development & Delivery*: unified runtime adding PyTorch/ML forecasting, anomaly detection, and classification with rolling-origin backtests, causal canary leakage detection, dual-baseline smooth RL rewards, and externalized tree-search agents.
+1. **GymTS-QA (`ts-qa`)** — *Code-Grounded Time-Series QA*: static multi-channel, noisy, long, and confounded time series where agents write Python signal processing, statistical tests, panel regressions, and diagnostic plots in the sandbox to output `/workspace/answer.json`.
+2. **GymTS-Interact (`ts-interactive`)** — *Dynamic Environment Exploration & RCA*: multi-turn exploration with resettable local Sidecar services (metrics/logs/topology MCP & HTTP APIs) or real multi-modal observability benchmarks (`RCA_300` adapter).
+3. **GymTS-Omni (`ts-code`)** — *End-to-End Algorithm Development & Delivery*: unified runtime for ML/PyTorch forecasting, anomaly detection, and classification with rolling-origin backtests, causal canary leakage detection, privilege-isolated worker execution, and dual-baseline smooth RL rewards.
 
-## Architecture
+## Included Task Suite & Scalable RL Pool
 
-- **Unified Runtime Image (`docker/runtime.Dockerfile` -> `gymts-runtime:v1`)**: Python 3.12 + NumPy/Pandas/PyArrow/SciPy/Statsmodels/Scikit-learn/LightGBM + Matplotlib/Seaborn/Pillow (plotting) + PyTorch (DL/GPU) + `gymts` verifiers.
-- **Two Sandbox Data Forms + Live Outside Core**:
-  - Inside Harbor sandboxes: only **(1) static read-only Parquet snapshots** and **(2) resettable local Sidecars**.
-  - Real Live Testbeds stay outside the RL kernel: left side records fresh zero-contamination snapshots; right side runs shadow evaluation on final delivered models.
-- **Full Specification**: see [docs/PROTOCOL.md](docs/PROTOCOL.md) and [docs/HARBOR_RESEARCH.md](docs/HARBOR_RESEARCH.md).
+### Canonical Held-Out Evaluation Tasks (`tasks/`)
+| Task ID | Profile | Difficulty | Core Capability Tested |
+|---|---|---|---|
+| `qa_synth_signal_structure` | `ts-qa` | medium | Missing-data FFT secondary period, deseasonalized CUSUM changepoint, lead-lag driver, flatline scan |
+| `qa_synth_leakage_audit` | `ts-qa` | medium | Asymmetric lead-lag look-ahead leakage audit, multi-feature blackout window, volatility regime shift |
+| `qa_synth_anomaly_attribution` | `ts-qa` | medium | 12-service cascading anomaly onset, benign CPU decoy rejection, affected set F1, interval IoU |
+| `qa_synth_irregular_sync` | `ts-qa` | hard | Dual-table irregular timestamps, hidden clock offset, corrupted duplicates, robust Huber gain under outliers |
+| `qa_synth_spectral_fault` | `ts-qa` | hard | 100 Hz telemetry with matched time-domain stats hiding transient AM sideband fault (STFT + Hilbert envelope) |
+| `qa_synth_confounded_panel` | `ts-qa` | hard | 4-table retail panel with Simpson's Paradox confounder (requires controlled panel DiD regression) |
+| `fcst_synth_multivar_24h` | `ts-code` | medium | 4-window rolling-origin 24h forecasting with known future covariates, Causal Canary guard, dual-baseline reward |
+
+### Scalable Disjoint RL Training Pools & Real Dataset Adapters
+- **Scalable Zero-Contamination RL Pool**: generate arbitrarily many disjoint-seed tasks (`seed >= 100000`) for SkyRL / verl GRPO training:
+  ```bash
+  gymts generate-qa --split rl-train --per-family 20 --output-dir tasks_local/rl_train_qa
+  gymts generate-code --split rl-train --count 20 --output-dir tasks_local/rl_train_code
+  ```
+- **Real-World `RCA_300` Multi-Modal Adapter** (`281+` real observability cases with `alerts/events/logs/metrics/profiling/traces/topology` + deterministic `gt_en.json` scoring):
+  ```bash
+  gymts adapt-rca300 --source-dir /path/to/RCA_300 --cases t309,t304 --output-dir tasks_local/rca300
+  ```
 
 ## Quickstart
 
@@ -24,19 +40,19 @@ GymTS does **not** fork or modify Harbor. It provides a clean, portable time-ser
 # 1. Build unified sandbox runtime image
 docker build -f docker/runtime.Dockerfile -t gymts-runtime:v1 .
 
-# Optional: custom PyPI mirror or CUDA wheel matching your host NVIDIA driver (e.g. CUDA 12.4)
+# Optional: custom PyPI mirror or CUDA wheel matching host NVIDIA driver (e.g. CUDA 12.4)
 # docker build -f docker/runtime.Dockerfile -t gymts-runtime:v1 \
 #   --build-arg PIP_INDEX_URL=https://pypi.tuna.tsinghua.edu.cn/simple \
 #   --build-arg TORCH_INDEX_URL=https://download.pytorch.org/whl/cu124 .
 
-# 2. Generate & validate the zero-contamination GymTS-QA seed tasks
-docker run --rm -u "$(id -u):$(id -g)" -v "$PWD:/repo" -w /repo gymts-runtime:v1 \
-  gymts generate-qa --output-dir /repo/tasks
+# 2. Validate task compliance
 docker run --rm -u "$(id -u):$(id -g)" -v "$PWD:/repo" -w /repo gymts-runtime:v1 \
   gymts check-task /repo/tasks
 
-# 3. Validate & run with standard Harbor
-harbor lint tasks/qa_synth_signal_structure
-harbor run --path tasks --agent oracle --n-concurrent 3
-harbor run --path tasks --agent nop --n-concurrent 3
+# 3. Run with standard Harbor
+harbor lint tasks/qa_synth_spectral_fault
+harbor run --path tasks --agent oracle --n-concurrent 4
+harbor run --path tasks --agent terminus-2 --model <provider/model> --n-concurrent 4
 ```
+
+See [docs/PROTOCOL.md](docs/PROTOCOL.md) and [docs/HARBOR_RESEARCH.md](docs/HARBOR_RESEARCH.md) for the complete specification.

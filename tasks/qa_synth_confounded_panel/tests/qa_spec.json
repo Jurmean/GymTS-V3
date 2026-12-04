@@ -1,0 +1,32 @@
+{
+  "task_id": "qa_synth_confounded_panel",
+  "questions": {
+    "true_degraded_stores": {
+      "type": "set_f1",
+      "answer": [
+        "store_02",
+        "store_14"
+      ],
+      "weight": 0.35
+    },
+    "degradation_start_day": {
+      "type": "numeric_tolerance",
+      "answer": 258,
+      "atol": 6.0,
+      "decay_scale": 20.0,
+      "weight": 0.25
+    },
+    "controlled_drop_pct": {
+      "type": "numeric_tolerance",
+      "answer": 20.9,
+      "atol": 2.0,
+      "decay_scale": 6.0,
+      "weight": 0.2
+    },
+    "most_confounded_decoy_store": {
+      "type": "exact",
+      "answer": "store_07",
+      "weight": 0.2
+    }
+  }
+}

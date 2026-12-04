@@ -200,3 +200,54 @@ class TimeSeriesSolution(TimeSeriesSolution):
     assert res["status"] == "failed"
     assert res["reward"] == 0.0
     assert "PermissionError" in (res["failure_reason"] or ""), res
+
+
+def test_all_six_qa_families_and_rl_disjoint_seeds(tmp_path: Path):
+    from gymts.generators.qa_registry import generate_qa_suite
+    eval_dir = tmp_path / "eval"
+    rl_dir = tmp_path / "rl"
+    eval_tasks = generate_qa_suite(eval_dir, split="eval")
+    rl_tasks = generate_qa_suite(rl_dir, split="rl-train", per_family=2)
+    assert len(eval_tasks) == 6
+    assert len(rl_tasks) == 12
+    eval_seeds = {json.loads((td / "provenance.json").read_text())["seed"] for td in eval_tasks}
+    rl_seeds = {json.loads((td / "provenance.json").read_text())["seed"] for td in rl_tasks}
+    assert eval_seeds.isdisjoint(rl_seeds), "Eval and RL seeds must be strictly disjoint!"
+    for td in [*eval_tasks, *rl_tasks]:
+        assert check_single_task(td) == []
+
+
+def test_rca300_deterministic_verifier(tmp_path: Path):
+    from gymts.verifiers.ts_rca300 import evaluate_rca300
+    gt = {
+        "outcome": {
+            "root_causes": [
+                {
+                    "entity_group": {
+                        "alias_entity_ids": ["ae41c357daeed41f49e51340e779af71"],
+                        "entity_refs": [{"entity_id": "ae41c357daeed41f49e51340e779af71", "entity_name": "product-catalog"}],
+                    },
+                    "fault_id": "F014-httpError5xx",
+                }
+            ]
+        }
+    }
+    gt_p = tmp_path / "gt_en.json"
+    gt_p.write_text(json.dumps(gt), encoding="utf-8")
+
+    ans_ok = tmp_path / "ans_ok.json"
+    ans_ok.write_text(json.dumps({
+        "answers": {
+            "root_cause_entity": "product-catalog",
+            "fault_type": "http 5xx error",
+            "evidence_files": ["metrics.parquet", "traces.parquet"],
+        },
+        "notes": "gRPC INTERNAL errors in product-catalog",
+    }), encoding="utf-8")
+    r_ok = evaluate_rca300(ans_ok, gt_p)
+    assert r_ok["reward"] >= 0.85, r_ok
+
+    ans_bad = tmp_path / "ans_bad.json"
+    ans_bad.write_text(json.dumps({"answers": {"root_cause_entity": "frontend", "fault_type": "diskFull"}}), encoding="utf-8")
+    r_bad = evaluate_rca300(ans_bad, gt_p)
+    assert r_bad["reward"] == 0.0, r_bad

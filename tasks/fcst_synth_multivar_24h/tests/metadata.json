@@ -1,0 +1,23 @@
+{
+  "schema_version": "1.0",
+  "profile": "ts-code",
+  "task_type": "forecasting",
+  "freq": "1h",
+  "horizon": 24,
+  "id_col": "series_id",
+  "time_col": "timestamp",
+  "target_cols": [
+    "target"
+  ],
+  "past_cov_cols": [
+    "past_cov_temp"
+  ],
+  "future_cov_cols": [
+    "future_cov_hour_sin",
+    "future_cov_hour_cos",
+    "future_cov_dow_sin",
+    "future_cov_is_event"
+  ],
+  "static_cov_cols": [],
+  "primary_metric": "mase"
+}

@@ -1,0 +1,33 @@
+schema_version = "1.4"
+artifacts = ["/workspace/solution"]
+
+[task]
+name = "gymts/fcst_synth_multivar_24h"
+description = "Multivariate 24h rolling-origin forecasting with known future covariates and strict anti-leakage verification."
+
+[metadata]
+author_name = "Jurmean"
+difficulty = "medium"
+category = "time-series-code"
+tags = ["gymts:v1.0", "profile:ts-code", "tier:rl-fast", "domain:energy-forecasting"]
+
+[agent]
+timeout_sec = 600.0
+
+[verifier]
+timeout_sec = 90.0
+environment_mode = "separate"
+
+[environment]
+build_timeout_sec = 300.0
+cpus = 2
+memory_mb = 4096
+storage_mb = 4096
+gpus = 0
+network_mode = "no-network"
+
+[verifier.environment]
+network_mode = "no-network"
+cpus = 2
+memory_mb = 2048
+storage_mb = 2048

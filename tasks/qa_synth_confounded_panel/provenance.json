@@ -1,0 +1,14 @@
+{
+  "schema_version": "1.0",
+  "source": "synth_confounded_panel_v1",
+  "seed": 20261206,
+  "rl_train_allowed": false,
+  "split": "heldout_test",
+  "license": "MIT",
+  "files": {
+    "sales.parquet": "0910f2dc8e0052ec8d62bdbfa77287f905eba52a39c4a4ec89bbcded35697d06",
+    "promos.parquet": "4939f99adf06d808c5bb754213a0a54380cc0be803abae39d8b12a5a24713095",
+    "weather.parquet": "f6efdd780296a5ab7efbe2e9785bcf8cdca14d470898c084cd15f2ce5ab08049",
+    "store_meta.parquet": "a1dfc346171b8d246e7d8de429d6fdc45bc10a62ad9929414575bee49f959cf2"
+  }
+}

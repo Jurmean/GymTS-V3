@@ -1,0 +1,13 @@
+{
+  "schema_version": "1.0",
+  "profile": "ts-qa",
+  "difficulty": "hard",
+  "tables": [
+    "sales.parquet",
+    "promos.parquet",
+    "weather.parquet",
+    "store_meta.parquet"
+  ],
+  "num_stores": 24,
+  "num_days": 365
+}

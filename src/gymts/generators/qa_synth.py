@@ -41,6 +41,7 @@ def _write_common_harbor_files(
     qa_spec: dict[str, Any],
     provenance: dict[str, Any],
     solve_sh: str,
+    agent_timeout_sec: float = 300.0,
 ) -> None:
     (task_dir / "environment" / "data").mkdir(parents=True, exist_ok=True)
     (task_dir / "tests").mkdir(parents=True, exist_ok=True)
@@ -60,14 +61,14 @@ category = "time-series-qa"
 tags = {json.dumps(tags)}
 
 [agent]
-timeout_sec = 300.0
+timeout_sec = {agent_timeout_sec:.1f}
 
 [verifier]
 timeout_sec = 60.0
 environment_mode = "separate"
 
 [environment]
-build_timeout_sec = 300.0
+build_timeout_sec = {agent_timeout_sec:.1f}
 cpus = 2
 memory_mb = 4096
 storage_mb = 4096

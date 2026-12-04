@@ -1,0 +1,15 @@
+{
+  "schema_version": "1.0",
+  "profile": "ts-qa",
+  "difficulty": "hard",
+  "sampling_rate_hz": 100.0,
+  "duration_sec": 180.0,
+  "sensors": [
+    "vib_0",
+    "vib_1",
+    "vib_2",
+    "vib_3",
+    "vib_4",
+    "vib_5"
+  ]
+}

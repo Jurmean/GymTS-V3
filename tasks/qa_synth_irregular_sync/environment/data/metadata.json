@@ -1,0 +1,10 @@
+{
+  "schema_version": "1.0",
+  "profile": "ts-qa",
+  "difficulty": "hard",
+  "files": [
+    "sensor_a.parquet",
+    "sensor_b.parquet"
+  ],
+  "notes": "Two asynchronously sampled telemetry streams measuring the same underlying process."
+}
