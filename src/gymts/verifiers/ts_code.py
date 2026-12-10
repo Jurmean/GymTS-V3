@@ -26,6 +26,7 @@ import numpy as np
 import pandas as pd
 
 from gymts.contracts import validate_forecast_output
+from gymts.diagnostics import compute_anomaly_diagnostics, compute_forecast_diagnostics
 from gymts.reward import (
     compute_metric,
     compute_skill_score,
@@ -190,6 +191,7 @@ def evaluate_code_task(
     }
     all_true: list[np.ndarray] = []
     all_pred: list[np.ndarray] = []
+    window_records: list[dict[str, Any]] = []
     load_secs: list[float] = []
     pred_secs: list[float] = []
     peak_mems: list[float] = []
@@ -235,6 +237,15 @@ def evaluate_code_task(
             y_true = truth_df[target_col].to_numpy(dtype=float)
             all_true.append(y_true)
             all_pred.append(y_pred)
+            window_records.append(
+                {
+                    "window": k,
+                    "series_id": truth_df[id_col].to_numpy(),
+                    "timestamp": truth_df[time_col].to_numpy(),
+                    "y_true": y_true,
+                    "y_pred": y_pred,
+                }
+            )
 
             if first_window_pair is None:
                 first_window_pair = (history_df, future_df, y_pred)
@@ -293,6 +304,16 @@ def evaluate_code_task(
     skill = compute_skill_score(raw_score, naive_score, strong_score, lower_is_better=lower_is_better)
     reward = map_skill_to_reward(skill)
 
+    if task_type == "anomaly_detection":
+        ts_diag = compute_anomaly_diagnostics(y_true_cat, y_pred_cat)
+    else:
+        ts_diag = compute_forecast_diagnostics(
+            window_records,
+            primary_metric=primary_metric,
+            mase_scale=mase_scale,
+            seasonality=seasonality,
+        )
+
     return {
         "reward": round(reward, 6),
         "status": "passed",
@@ -306,6 +327,7 @@ def evaluate_code_task(
         "skill_score": round(skill, 6),
         "num_windows": len(all_pred),
         "guards": guards,
+        "ts_diagnostics": ts_diag,
         "perf": {
             "avg_load_sec": round(float(np.mean(load_secs)), 4),
             "avg_window_latency_sec": round(float(np.mean(pred_secs)), 4),

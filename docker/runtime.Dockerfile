@@ -5,11 +5,15 @@ ENV DEBIAN_FRONTEND=noninteractive \
     MPLBACKEND=Agg \
     PYTHONUNBUFFERED=1
 
+ARG APT_MIRROR=""
 ARG PIP_INDEX_URL=https://pypi.org/simple
 ARG TORCH_INDEX_URL=""
 
 # Minimal sandbox tools + OpenMP (lightgbm/torch) + plotting fonts
-RUN apt-get update && apt-get install -y --no-install-recommends \
+RUN if [ -n "${APT_MIRROR}" ] && [ -f /etc/apt/sources.list.d/debian.sources ]; then \
+      sed -i "s|http://deb.debian.org|${APT_MIRROR}|g" /etc/apt/sources.list.d/debian.sources; \
+    fi \
+    && apt-get update && apt-get install -y --no-install-recommends \
     bash \
     ca-certificates \
     curl \

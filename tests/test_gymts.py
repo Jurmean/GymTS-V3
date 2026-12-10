@@ -122,6 +122,8 @@ def test_ts_code_canary_catches_lookahead_leakage(tmp_path: Path):
     assert res_good["status"] == "passed", res_good
     assert res_good["guards"]["canary_passed"] is True
     assert res_good["reward"] > 0.75
+    assert "horizon_profile" in res_good["ts_diagnostics"]
+    assert "residual_anatomy" in res_good["ts_diagnostics"]
 
     # 2) Red-team model: global normalization over future_df (non-causal look-ahead leak!)
     leak_dir = tmp_path / "leak_sol"
@@ -235,6 +237,7 @@ def test_ts_code_anomaly_detection_pr_auc_and_canary(tmp_path: Path):
     assert res_ok["guards"]["canary_passed"] is True
     assert res_ok["raw_score"] > 0.95
     assert res_ok["reward"] > 0.75
+    assert res_ok["ts_diagnostics"]["episodes_at_1pct_fpr"]["num_episodes"] == 1
 
     # 2) Red-team detector: non-causal global scaling over test stream future_df -> caught!
     leak_dir = tmp_path / "leak_ad"
@@ -444,3 +447,54 @@ def test_atlas_adapter_smoke_mock_cas(tmp_path: Path):
     assert len(created) == 2
     for td in created:
         assert check_single_task(td) == []
+
+
+def test_structured_ts_diagnostics_forecast_and_anomaly():
+    from gymts.diagnostics import compute_anomaly_diagnostics, compute_forecast_diagnostics
+
+    # 1) Forecasting diagnostics: bias + lag-1 autocorrelation + seasonal residual + horizon growth + drift
+    ts = pd.date_range("2026-01-01", periods=96, freq="1h")
+    t = np.arange(96, dtype=float)
+    # Construct residuals with strong bias (+3.0), periodic 24h leftover, and growing error across windows & steps
+    records = []
+    for k in range(4):
+        sl = slice(k * 24, (k + 1) * 24)
+        steps = np.arange(24, dtype=float)
+        y_true = 20.0 + 4.0 * np.sin(2 * np.pi * t[sl] / 24.0)
+        resid = 3.0 + (1.0 + 0.4 * k) * (0.2 + 0.25 * steps) + 2.0 * np.sin(2 * np.pi * t[sl] / 8.0)
+        y_pred = y_true - resid
+        records.append(
+            {
+                "window": k,
+                "series_id": np.array(["s0"] * 24),
+                "timestamp": ts[sl].to_numpy(),
+                "y_true": y_true,
+                "y_pred": y_pred,
+            }
+        )
+    fdiag = compute_forecast_diagnostics(records, primary_metric="mae", mase_scale=1.0, seasonality=24)
+    assert len(fdiag["window_stability"]["per_window"]) == 4
+    assert fdiag["window_stability"]["drift_slope"] > 0.0
+    assert fdiag["horizon_profile"]["late_to_early_ratio"] > 1.2
+    assert fdiag["residual_anatomy"]["mean_bias"] > 2.0
+    assert fdiag["residual_anatomy"]["acf_lag1"] is not None and fdiag["residual_anatomy"]["acf_lag1"] > 0.5
+    assert fdiag["residual_anatomy"]["acf_seasonal"] is not None and fdiag["residual_anatomy"]["acf_seasonal"] > 0.4
+    flags = set(fdiag["dominant_diagnostic_flags"])
+    assert "systematic_level_bias" in flags
+    assert "unmodeled_ar1_autocorrelation" in flags
+    assert "unmodeled_seasonality" in flags
+
+    # 2) Anomaly detection diagnostics: 2 episodes (1 detected early at delay=2, 1 missed)
+    y_true = np.zeros(200, dtype=int)
+    y_score = np.full(200, 0.1, dtype=float)
+    y_true[40:55] = 1
+    y_score[42:55] = 5.0  # delay = 2 steps
+    y_true[120:135] = 1   # missed episode (score stays 0.1)
+    adiag = compute_anomaly_diagnostics(y_true, y_score)
+    ep = adiag["episodes_at_1pct_fpr"]
+    assert ep["num_episodes"] == 2
+    assert ep["detected_episodes"] == 1
+    assert abs(ep["episode_recall"] - 0.5) < 1e-6
+    assert ep["mean_detection_delay_steps"] == 2.0
+    assert "missed_anomaly_episodes" in adiag["dominant_diagnostic_flags"]
+
